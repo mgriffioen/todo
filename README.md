@@ -115,7 +115,15 @@ Then run it at login:
 
 ```bash
 cloudflared service install
+P=~/Library/LaunchAgents/com.cloudflare.cloudflared.plist
+plutil -insert ProgramArguments.1 -string tunnel "$P"
+plutil -insert ProgramArguments.2 -string run "$P"
+launchctl bootout gui/$(id -u) "$P"; launchctl bootstrap gui/$(id -u) "$P"
 ```
+
+`service install` writes a launch agent that runs plain `cloudflared` with no
+arguments, which exits straight away ("use `cloudflared tunnel run`"); the
+`plutil` lines add `tunnel run` so it reads `config.yml` and stays up.
 
 Check it: https://todo-print.mgriffioen.com/health should show
 `{"ok":true,...}`.

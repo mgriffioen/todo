@@ -19,11 +19,11 @@ mkdirSync(OUT, { recursive: true });
 const BG = [31, 111, 74];   // deep green
 const FG = [255, 255, 255];
 
-// Art in a 0..1 square.
-const BOX = { cx: 0.45, cy: 0.55, h: 0.25, r: 0.07, w: 0.065 };
-const CHECK = [[0.33, 0.55], [0.45, 0.67], [0.79, 0.27]];
-const CHECK_W = 0.095;
-const CHECK_GAP = 0.05; // background moat that lets the tick break through the box
+// Art in a 0..1 square. The box is centred, and the tick sits wholly inside
+// it with its bounding box centred too, so the whole mark is centred.
+const BOX = { cx: 0.5, cy: 0.5, h: 0.27, r: 0.07, w: 0.065 };
+const CHECK = [[0.355, 0.505], [0.46, 0.61], [0.655, 0.39]];
+const CHECK_W = 0.08;
 
 // --------------------------------------------------------------- geometry
 
@@ -57,11 +57,7 @@ function render(size, { scale = 1, plate = false }) {
 
       const ring = Math.abs(sdRoundBox(u, v, BOX.cx, BOX.cy, BOX.h, BOX.r)) - BOX.w / 2;
       const check = sdCheck(u, v) - CHECK_W / 2;
-      // Only the long stroke, where it leaves the box, cuts through the ring.
-      const moat = sdSegment(u, v, CHECK[1], CHECK[2]) - CHECK_W / 2 - CHECK_GAP;
-
-      let ink = cover(ring * unit) * (1 - cover(moat * unit));
-      ink = Math.max(ink, cover(check * unit));
+      const ink = Math.max(cover(ring * unit), cover(check * unit));
 
       let alpha = 1;
       if (plate) {
@@ -129,7 +125,6 @@ const d = (n) => +(n * 100).toFixed(2);
 write("favicon.svg", `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <rect width="100" height="100" rx="22" fill="${hex(BG)}"/>
   <rect x="${d(BOX.cx - BOX.h + BOX.w / 2)}" y="${d(BOX.cy - BOX.h + BOX.w / 2)}" width="${d(2 * BOX.h - BOX.w)}" height="${d(2 * BOX.h - BOX.w)}" rx="${d(BOX.r - BOX.w / 2)}" fill="none" stroke="#fff" stroke-width="${d(BOX.w)}"/>
-  <polyline points="${CHECK.slice(1).map(([x, y]) => `${d(x)},${d(y)}`).join(" ")}" fill="none" stroke="${hex(BG)}" stroke-width="${d(CHECK_W + 2 * CHECK_GAP)}" stroke-linecap="round" stroke-linejoin="round"/>
   <polyline points="${CHECK.map(([x, y]) => `${d(x)},${d(y)}`).join(" ")}" fill="none" stroke="#fff" stroke-width="${d(CHECK_W)}" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `);

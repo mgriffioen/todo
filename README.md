@@ -30,6 +30,7 @@ bridge/            the Mac side
   server.mjs         receives tickets, keeps the queue
   printer.mjs        finds the printer, sends bytes
   escpos.mjs         ESC/POS raster, tear-bar handling
+  launcher.swift     the menu bar app that runs server.mjs
   make-app.sh        builds ~/Applications/Todo Printer.app
 scripts/make-icons.mjs
 ```
@@ -44,9 +45,11 @@ npm install
 npm run app
 ```
 
-This builds **Todo Printer.app** in `~/Applications`. Open it once: macOS asks
-whether Todo Printer may use Bluetooth. Allow it. The app has no window or
-Dock icon; it runs in the background.
+This builds **Todo Printer.app** in the Applications folder inside your home
+folder (`~/Applications`) and needs Xcode's command line tools. Open it: macOS
+asks whether Todo Printer may use Bluetooth. Allow it. It has no window or
+Dock icon, just a checkbox in the menu bar with Open Log, Restart Printer
+Service and Quit.
 
 To start it at login: System Settings → General → Login Items → **+** →
 Todo Printer.
@@ -58,9 +61,9 @@ cd bridge && npm run key
 ```
 
 Settings live in `~/Library/Application Support/Todo Printer/config.json`;
-the log is `~/Library/Logs/Todo Printer.log`. After changing a setting, quit
-the app (Activity Monitor → `todo-printer` → Quit) and open it again. After
-changing the code, run `npm run app` again.
+the log is `~/Library/Logs/Todo Printer.log`. After changing a setting,
+choose Restart Printer Service from the menu bar icon. After changing the
+code, run `npm run app` again; it quits the running copy first.
 
 | Setting | Default | Meaning |
 |---|---|---|

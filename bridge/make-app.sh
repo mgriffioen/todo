@@ -12,6 +12,13 @@ NODE="$(command -v node)"
 APP="$HOME/Applications/Todo Printer.app"
 LOG="$HOME/Library/Logs/Todo Printer.log"
 
+# Quit a running copy first, or the old one keeps the port.
+osascript -e 'quit app "Todo Printer"' >/dev/null 2>&1 || true
+pkill -f "Todo Printer.app/Contents/MacOS/todo-printer" 2>/dev/null || true
+PIDS="$(lsof -ti tcp:8787 -sTCP:LISTEN 2>/dev/null || true)"
+[ -z "$PIDS" ] || kill $PIDS
+sleep 1
+
 [ -d "$HERE/node_modules/@stoprocent/noble" ] || (cd "$HERE" && npm install)
 
 rm -rf "$APP"
@@ -43,17 +50,10 @@ mkdir -p "$APP/Contents/Resources/bridge"
 cp -R "$HERE/server.mjs" "$HERE/printer.mjs" "$HERE/escpos.mjs" "$HERE/package.json" "$HERE/node_modules" \
   "$APP/Contents/Resources/bridge/"
 
-cat > "$APP/Contents/MacOS/todo-printer" <<SCRIPT
-#!/bin/sh
-# Runs the bridge, restarting it if it ever exits.
-cd "\$(dirname "\$0")/../Resources/bridge"
-while true; do
-  "$NODE" server.mjs >> "$LOG" 2>&1
-  echo "\$(date) bridge exited (\$?), restarting in 5s" >> "$LOG"
-  sleep 5
-done
-SCRIPT
-chmod +x "$APP/Contents/MacOS/todo-printer"
+# The app itself: a small menu bar program that runs the bridge with Node.
+echo "$NODE" > "$APP/Contents/Resources/node-path"
+xcrun swiftc -O -o "$APP/Contents/MacOS/todo-printer" "$HERE/launcher.swift" \
+  -framework AppKit -framework CoreBluetooth
 
 # App icon from the web app's icon.
 ICONSET="$(mktemp -d)/AppIcon.iconset"

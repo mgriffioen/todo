@@ -58,9 +58,11 @@ const dryRun = process.env.TODO_PRINTER_DRYRUN;
 const printer = dryRun
   ? {
       state: "dry run",
-      async print(bytes) {
+      async print(bytes, onSent) {
         mkdirSync(dryRun, { recursive: true });
         writeFileSync(join(dryRun, `job-${Date.now()}.bin`), bytes);
+        onSent?.();
+        await new Promise((r) => setTimeout(r, 3000)); // stands in for the ack wait
       },
       async disconnect() {},
     }
@@ -86,11 +88,14 @@ async function work() {
     while (queue.length) {
       const job = queue[0];
       try {
-        await printer.print(buildJob({ ...job, bits: Buffer.from(job.bits, "base64") }, config.printer));
-        log(`Printed "${job.title}"`);
-        queue.shift();
-        saveQueue();
-        waiters.get(job.id)?.("printed");
+        // The phone hears "printed" as soon as the ticket is on the printer;
+        // the printer's own finished signal, if any, only paces the queue.
+        await printer.print(buildJob({ ...job, bits: Buffer.from(job.bits, "base64") }, config.printer), () => {
+          log(`Printed "${job.title}"`);
+          queue.shift();
+          saveQueue();
+          waiters.get(job.id)?.("printed");
+        });
       } catch (err) {
         log(`Could not print, will retry in 30s: ${err.message}`);
         await printer.disconnect();

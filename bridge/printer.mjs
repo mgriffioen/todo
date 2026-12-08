@@ -106,8 +106,12 @@ export class Printer {
     if (p) await p.disconnectAsync().catch(() => {});
   }
 
-  /** Sends one job's bytes, then waits for the printer to say it is done. */
-  async print(bytes) {
+  /**
+   * Sends one job's bytes, calls `onSent` once they are all on the printer,
+   * then waits for the printer to say it is done before the next job. The
+   * D20 often never says so, which made that wait run to its full timeout.
+   */
+  async print(bytes, onSent) {
     clearTimeout(this.idleTimer);
     try {
       await this.connect();
@@ -125,6 +129,7 @@ export class Printer {
       await tx.writeAsync(bytes.subarray(pos, pos + CHUNK), noResponse);
       if (noResponse) await sleep(CHUNK_DELAY_MS);
     }
+    onSent?.();
 
     if (this.rx) {
       const start = Date.now();

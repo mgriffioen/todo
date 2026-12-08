@@ -1,0 +1,15 @@
+{
+  "name": "todo-printer",
+  "description": "Prints todos from the phone on a Bluetooth thermal printer",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "key": "node server.mjs --key",
+    "app": "sh make-app.sh"
+  },
+  "type": "module",
+  "dependencies": {
+    "@stoprocent/noble": "^2.8.0"
+  },
+  "private": true
+}
